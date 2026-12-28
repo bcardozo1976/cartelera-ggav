@@ -12,21 +12,47 @@
     x.onerror = x.ontimeout = function () { fin(0, null); }; x.send();
   }
 
-  /* pantalla completa y que no se apague */
-  function full() {
-    var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen || d.webkitRequestFullScreen || d.mozRequestFullScreen;
-    if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) try { var r = f.call(d); if (r && r['catch']) r['catch'](function () {}); } catch (e) {}
-    $('hint').style.display = 'none'; awake();
+  /* ---------- marco ----------
+     La página de afuera se queda siempre en pantalla completa; adentro, en un marco, corre la publicidad.
+     Así se puede recargar o vincular sin que vuelva a aparecer la barra del navegador. */
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement); }
+  function shell() {
+    var root = document.documentElement, go = $('go'), hide = null, refused = false, lock = null;
+    var fn = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen || root.mozRequestFullScreen;
+    function bars() { return window.innerWidth * window.innerHeight < screen.width * screen.height * 0.985; }
+    function off() { clearTimeout(hide); go.style.display = 'none'; }
+    // Los navegadores solo dejan pasar a pantalla completa después de un OK o un toque.
+    function offer() {
+      if (!fn || refused || isFull() || !bars()) return off();
+      go.style.display = 'block'; try { go.focus(); } catch (e) {}
+      // Si no hay nadie para apretar OK, igual se ve la publicidad.
+      clearTimeout(hide); hide = setTimeout(off, 25000);
+    }
+    function full() {
+      awake(); off(); if (!fn || isFull()) return;
+      try { var r = fn.call(root, { navigationUI: 'hide' }); if (r && r['catch']) r['catch'](function () { setTimeout(function () { refused = !isFull(); }, 1000); }); } catch (e) { refused = true; }
+    }
+    function awake() {
+      if (!navigator.wakeLock || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {});
+    }
+    window.carteleraFull = full;
+    var f = document.createElement('iframe'); f.id = 'shell'; f.setAttribute('allow', 'fullscreen; autoplay; screen-wake-lock'); f.setAttribute('allowfullscreen', '');
+    f.src = location.pathname; document.body.insertBefore(f, go);
+    listen(full);
+    var later = function () { setTimeout(offer, 700); };
+    document.addEventListener('fullscreenchange', later); document.addEventListener('webkitfullscreenchange', later);
+    document.addEventListener('visibilitychange', awake); awake(); setTimeout(offer, 600);
   }
-  var lock = null;
-  function awake() {
-    if (!navigator.wakeLock || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
-    navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {});
+  function listen(fn) {
+    document.addEventListener('click', fn);
+    document.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 32) fn(); });
   }
   if (!preview) {
-    document.addEventListener('click', full);
-    document.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 32) full(); });
-    document.addEventListener('visibilitychange', awake); awake();
+    if (window.top === window) return shell();
+    listen(function () { try { window.parent.carteleraFull(); } catch (e) {} });
+    // La dirección de afuera acompaña, para que sirva como favorito o página de inicio.
+    try { window.parent.history.replaceState(null, '', location.pathname); } catch (e) {}
   }
 
   /* ---------- vinculación ---------- */
@@ -153,7 +179,6 @@
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (data) { layout(); cur = null; pos = Math.max(-1, pos - 1); next(); } }, 400); });
   if (!preview) {
     if (navigator.serviceWorker) navigator.serviceWorker.register('/sw.js')['catch'](function () {});
-    if (!(document.fullscreenElement || document.webkitFullscreenElement) && window.innerHeight < screen.height - 4) { $('hint').style.display = 'block'; setTimeout(function () { $('hint').style.display = 'none'; }, 8000); }
   }
   poll();
 })();

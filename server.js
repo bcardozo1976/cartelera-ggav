@@ -16,6 +16,7 @@ const STATIC = {
   'admin.js': 'text/javascript; charset=utf-8', 'tv.js': 'text/javascript; charset=utf-8',
   'slides.js': 'text/javascript; charset=utf-8', 'qrcode.js': 'text/javascript; charset=utf-8',
   'sw.js': 'text/javascript; charset=utf-8', 'slides.css': 'text/css; charset=utf-8',
+  'manifest.json': 'application/manifest+json; charset=utf-8', 'icono-192.png': 'image/png', 'icono-512.png': 'image/png',
   'titulo.woff': 'font/woff', 'texto.woff': 'font/woff', 'texto-b.woff': 'font/woff'
 };
 const MIME = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' };

@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>Pantalla</title><link rel="stylesheet" href="/slides.css">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icono-192.png"><link rel="apple-touch-icon" href="/icono-192.png"><title>Pantalla</title><link rel="stylesheet" href="/slides.css">
 <style>
 html,body{margin:0;height:100%;background:#0f0d0c;overflow:hidden;cursor:none;color:#f3efe6;font-family:Texto,Arial,sans-serif}
 #stage{position:absolute;overflow:hidden;-webkit-transform-origin:0 0;transform-origin:0 0}
@@ -16,11 +16,12 @@ html,body{margin:0;height:100%;background:#0f0d0c;overflow:hidden;cursor:none;co
 #pair div{position:absolute;top:50%;left:5%;width:90%;-webkit-transform:translateY(-50%);transform:translateY(-50%)}
 #pair p{font-size:3.4vmin;line-height:1.4;margin:0 auto;max-width:36em;opacity:.88}
 #pair #code{max-width:none;opacity:1;font:800 26vmin/1.15 Titulo,Arial,sans-serif;letter-spacing:.06em;margin-left:.06em}
-#hint{position:absolute;left:0;right:0;bottom:6%;text-align:center;display:none;font-size:2.8vmin}
-#hint span{background:#f3efe6;color:#0f0d0c;padding:.6em 1.1em;display:inline-block}
+#shell{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#0f0d0c}
+#go{position:fixed;top:0;left:0;width:100%;height:100%;margin:0;padding:0;border:0;background:#0f0d0c;color:#f3efe6;font:500 3.6vmin/1.4 Texto,Arial,sans-serif;text-align:center;outline:0;display:none}
+#go b{display:block;font:800 8vmin/1.1 Titulo,Arial,sans-serif;margin-bottom:.35em}
 </style></head><body>
 <div id="stage"><div id="area"></div><div id="tick"></div></div>
 <div id="pair"><div><p id="ptxt">Conectando…</p><p id="code"></p><p id="phelp"></p></div></div>
-<div id="hint"><span>Tocá la pantalla o apretá OK para verla completa</span></div>
+<button id="go"><b>Apretá OK para empezar</b>o tocá la pantalla. Se va a ver solo la publicidad.</button>
 <script src="/qrcode.js"></script><script src="/slides.js"></script><script src="/tv.js"></script>
 </body></html>
