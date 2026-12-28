@@ -42,22 +42,29 @@ function when(it) {
   return p.join(' · ') || 'Todo el día';
 }
 const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`; return s; };
-let sig = '';
+const on = (it, sid) => !it.screens.length || it.screens.includes(sid);
+const nowhere = it => it.screens.includes('none');
+let sig = '', flt = '';
 function drawItems() {
-  const s = JSON.stringify([S.items, S.screens.map(x => [x.id, x.name]), innerWidth]); if (s === sig) return; sig = s;
+  if (flt && !S.screens.some(x => x.id === flt)) flt = '';
+  const s = JSON.stringify([flt, S.items, S.screens.map(x => [x.id, x.name]), innerWidth]); if (s === sig) return; sig = s;
   const ul = $('#items'); ul.replaceChildren();
+  const fl = $('#flt'); fl.hidden = S.screens.length < 2; fl.replaceChildren();
+  if (!fl.hidden) { const se = h('select', { 'aria-label': 'Ver contenido de', onchange: () => { flt = se.value; drawItems(); } }, h('option', { value: '' }, 'Ver todo el contenido'), S.screens.map(x => h('option', { value: x.id }, 'Ver lo de ' + x.name))); se.value = flt; fl.append(se); }
+  const L = flt ? S.items.filter(x => on(x, flt)) : S.items;
+  if (S.items.length && !L.length) { ul.append(h('li', { class: 'empty' }, 'Esta pantalla no tiene contenido. Elegilo desde Pantallas, Elegir contenido.')); return; }
   if (!S.items.length) { ul.append(h('li', { class: 'empty' }, 'Todavía no hay nada para mostrar. Tocá Agregar y subí las fotos que hoy tenés en Pixfolio o Bandera.')); return; }
-  S.items.forEach((it, i) => {
-    const box = h('div'), where = it.screens.length ? S.screens.filter(x => it.screens.includes(x.id)).map(x => x.name).join(', ') : 'Todas las pantallas';
-    const move = d => { const ids = S.items.map(x => x.id); ids.splice(i + d, 0, ids.splice(i, 1)[0]); act(api('POST', '/api/order', { ids })); };
-    ul.append(h('li', { class: 'it' + (it.live ? '' : ' off') },
+  L.forEach((it, i) => {
+    const box = h('div'), where = nowhere(it) ? 'Ninguna pantalla' : it.screens.length ? S.screens.filter(x => it.screens.includes(x.id)).map(x => x.name).join(', ') : 'Todas las pantallas';
+    const move = d => { const ids = S.items.map(x => x.id); const a = ids.indexOf(it.id), b = ids.indexOf(L[i + d].id); ids.splice(b, 0, ids.splice(a, 1)[0]); act(api('POST', '/api/order', { ids })); };
+    ul.append(h('li', { class: 'it' + (it.live && !nowhere(it) ? '' : ' off') },
       h('button', { class: 'th', 'aria-label': 'Editar ' + it.name, onclick: () => edit(it) }, box),
-      h('div', { class: 'inf' }, h('b', {}, it.name), h('small', { class: 'soft' }, h('span', { class: 'st' + (it.live ? ' on' : '') }, !it.active ? 'En pausa' : it.live ? 'Se está mostrando' : 'Fuera de horario'), ' · ' + when(it), h('br'), where)),
+      h('div', { class: 'inf' }, h('b', {}, it.name), h('small', { class: 'soft' }, h('span', { class: 'st' + (it.live && !nowhere(it) ? ' on' : '') }, !it.active ? 'En pausa' : nowhere(it) ? 'Sin pantalla' : it.live ? 'Se está mostrando' : 'Fuera de horario'), ' · ' + when(it), h('br'), where)),
       h('div', { class: 'act' },
         h('button', { onclick: () => act(api('POST', '/api/items', { ...it, active: !it.active }), it.active ? 'Quedó en pausa' : 'Vuelve a mostrarse') }, it.active ? 'Pausar' : 'Activar'),
         h('button', { onclick: () => edit(it) }, 'Editar'), h('span', { class: 'sp' }),
         h('button', { 'aria-label': 'Mostrar antes', disabled: i === 0, onclick: () => move(-1) }, icon('M12 19V5M6 11l6-6 6 6')),
-        h('button', { 'aria-label': 'Mostrar después', disabled: i === S.items.length - 1, onclick: () => move(1) }, icon('M12 5v14M6 13l6 6 6-6')))));
+        h('button', { 'aria-label': 'Mostrar después', disabled: i === L.length - 1, onclick: () => move(1) }, icon('M12 5v14M6 13l6 6 6-6')))));
     thumb(it, box);
   });
 }
@@ -71,11 +78,34 @@ function drawScreens() {
         [[0, 'Horizontal'], [90, 'Vertical'], [270, 'Vertical, para el otro lado'], [180, 'Dada vuelta']].map(([v, t]) => h('option', { value: v, selected: v === s.rot }, t)));
       rot.value = s.rot;
       return h('div', { class: 'scr' }, h('div', { class: 'top' }, h('b', {}, s.name), h('small', { class: 'soft' }, h('i', { class: 'dot' + (s.online ? ' on' : '') }), s.online ? 'Conectada' : ago(s.seenAt))),
-        s.online && now ? h('p', { class: 'soft', style: 'margin:0 0 10px' }, 'Mostrando: ' + now.name) : null, rot,
+        s.online && now ? h('p', { class: 'soft', style: 'margin:0 0 10px' }, 'Mostrando: ' + now.name) : null,
+        h('div', { style: 'margin:0 0 12px' }, h('button', { class: 'btn p', onclick: () => choose(s) }, 'Elegir contenido'), h('small', { class: 'soft', style: 'margin-left:10px' }, `${S.items.filter(i => on(i, s.id)).length} de ${S.items.length}`)), rot,
         h('div', { class: 'row' }, h('a', { class: 'btn', style: 'text-decoration:none;color:inherit', href: `/p/${s.slug}?preview=1`, target: '_blank', rel: 'noopener' }, 'Ver'),
           h('button', { class: 'btn', onclick: () => ask('Nombre de la pantalla', 'Guardar', s.name, name => act(api('POST', '/api/screens', { ...s, name }), 'Nombre guardado')) }, 'Renombrar'),
           h('button', { class: 'btn d', onclick: () => sure(`¿Quitar "${s.name}"?`, 'Ese equipo va a volver a mostrar un número para vincularlo. El contenido no se borra.', 'Quitar', () => act(api('DELETE', '/api/screens/' + s.id), 'Pantalla quitada')) }, 'Quitar')));
     }));
+}
+// Qué muestra una pantalla: se tilda todo junto.
+function choose(s) {
+  const pick = new Set(S.items.filter(i => on(i, s.id)).map(i => i.id)), cs = [];
+  const thumbs = [], ul = h('ul', { class: 'pl' }, S.items.map(it => {
+    const c = h('input', { type: 'checkbox', checked: pick.has(it.id), onchange: () => { c.checked ? pick.add(it.id) : pick.delete(it.id); } }), t = h('div'); cs.push([c, it.id]); thumbs.push([it, t]);
+    return h('li', {}, h('label', {}, c, h('div', { class: 'th' }, t), h('div', {}, h('b', {}, it.name), h('small', { class: 'soft' }, it.active ? when(it) : 'En pausa'))));
+  }));
+  const all = v => cs.forEach(([c, id]) => { c.checked = v; v ? pick.add(id) : pick.delete(id); });
+  const d = box(h('h2', {}, 'Qué muestra ' + s.name), h('div', { class: 'quick' }, h('button', { onclick: () => all(true) }, 'Marcar todo'), h('button', { onclick: () => all(false) }, 'Desmarcar todo')), ul,
+    h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:14px' }, h('button', { class: 'btn', onclick: () => d.close() }, 'Cancelar'), h('button', { class: 'btn p', onclick: async () => { if (await act(api('POST', '/api/assign', { screen: s.id, ids: [...pick] }), 'Guardado. Se ve en unos segundos.')) d.close(); } }, 'Guardar')));
+  thumbs.forEach(([it, t]) => thumb(it, t));
+}
+// Al subir varios archivos juntos, pregunta a qué pantallas van. null = canceló.
+function askWhere(n) {
+  if (S.screens.length < 2) return Promise.resolve([]);
+  return new Promise(ok => {
+    const sel = new Set(S.screens.map(s => s.id)); let r = null;
+    const d = box(h('h2', { style: 'margin-bottom:12px' }, `¿Dónde van los ${n} archivos?`), h('div', { class: 'chips' }, S.screens.map(s => h('label', {}, h('input', { type: 'checkbox', checked: true, onchange: e => { e.target.checked ? sel.add(s.id) : sel.delete(s.id); } }), h('span', {}, s.name)))),
+      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:18px' }, h('button', { class: 'btn', onclick: () => d.close() }, 'Cancelar'), h('button', { class: 'btn p', onclick: () => { if (!sel.size) return toast('Marcá al menos una pantalla'); r = sel.size === S.screens.length ? [] : [...sel]; d.close(); } }, 'Subir')));
+    d.addEventListener('close', () => ok(r), { once: true });
+  });
 }
 let logoTmp;
 function drawSettings() {
@@ -153,10 +183,11 @@ $('#add').addEventListener('click', () => {
 });
 async function addFiles(type) {
   const fs = await pick(type === 'image' ? 'image/*' : 'video/*', true); let ok = 0; if (!fs.length) return;
+  const where = fs.length > 1 ? await askWhere(fs.length) : []; if (!where) return;
   for (let i = fs.length - 1; i >= 0; i--) { // al revés, para que queden en el orden elegido
     if (type === 'video' && !await playable(fs[i])) { toast('Ese video no se puede reproducir. Exportalo como MP4 (H.264).'); continue; }
     const m = await send(fs[i], fs.length > 1 ? `Subiendo ${fs.length - i} de ${fs.length}` : 'Subiendo…'); if (!m) break;
-    const it = { ...blank(type), rows: [], media: m, name: /^(img|image|dsc|vid|pxl|screenshot|whatsapp|\d)/i.test(fs[i].name) ? '' : fs[i].name.replace(/\.\w+$/, '') };
+    const it = { ...blank(type), rows: [], media: m, screens: where, name: /^(img|image|dsc|vid|pxl|screenshot|whatsapp|\d)/i.test(fs[i].name) ? '' : fs[i].name.replace(/\.\w+$/, '') };
     try { S = await api('POST', '/api/items', it); ok++; } catch (e) { toast(e.message); break; }
   }
   draw(); if (ok === 1) edit(S.items[0]); else if (ok) toast(`Se agregaron ${ok}. Ya se están mostrando.`);
@@ -187,7 +218,11 @@ function edit(src) {
     set('Horario', h('div', { class: 'two' }, tf, tu), h('div', { class: 'quick' }, q('Mediodía', '12:00', '14:30'), q('Noche', '20:30', '23:00'), q('Todo el día', '', ''))),
     h('div', { class: 'two' }, date('Desde el día', 'dateFrom'), date('Hasta el día', 'dateTo')));
   if (T !== 'video') { const n = h('input', { type: 'number', min: 3, max: 300, inputmode: 'numeric', value: it.dur, oninput: () => { it.dur = +n.value; dirty = true; } }); body.push(h('label', { class: 'f' }, h('span', {}, 'Segundos en pantalla'), n)); }
-  if (S.screens.length > 1) body.push(set('Dónde (sin marcar ninguna, sale en todas)', chips('scr', S.screens.map(s => [s.id, s.name]), it.screens, (v, on) => { it.screens = on ? [...it.screens, v] : it.screens.filter(x => x !== v); }, 'checkbox')));
+  if (S.screens.length > 1 || nowhere(it)) {
+    const some = chips('scr', S.screens.map(s => [s.id, s.name]), it.screens, (v, c) => { it.screens = it.screens.filter(x => x !== v && x !== 'none'); if (c) it.screens.push(v); if (!it.screens.length) it.screens = ['none']; }, 'checkbox');
+    some.style.marginTop = '10px'; some.hidden = !it.screens.length;
+    body.push(set('Dónde', chips('dn', [['all', 'Todas las pantallas'], ['some', 'Solo en estas']], it.screens.length ? 'some' : 'all', v => { it.screens = v === 'all' ? [] : ['none']; some.hidden = v === 'all'; some.querySelectorAll('input').forEach(i => { i.checked = false; }); }), some));
+  }
   if (it.id) body.push(h('button', { class: 'btn d', type: 'button', onclick: () => sure('¿Borrar este contenido?', 'Se saca de las pantallas y no se puede recuperar.', 'Borrar', async () => { if (await act(api('DELETE', '/api/items/' + it.id), 'Borrado')) d.close(); }) }, 'Borrar'));
   const close = () => dirty ? sure('¿Salir sin guardar?', 'Se pierden los cambios.', 'Salir', () => d.close()) : d.close();
   d.oncancel = e => { if (e.target !== d) return; if (dirty) { e.preventDefault(); close(); } };
@@ -195,6 +230,7 @@ function edit(src) {
   d.replaceChildren(h('form', { onsubmit: async e => {
     e.preventDefault(); if (saving) return;
     if (T === 'qr' && !/^https?:\/\//i.test(it.url)) return toast('El enlace tiene que empezar con https://');
+    if (nowhere(it) && !nowhere(src)) return toast('Marcá al menos una pantalla');
     if (['promo', 'list', 'qr'].includes(T)) { if (!it.title.trim()) return toast('Falta el título'); it.name = it.title; }
     saving = true; if (await act(api('POST', '/api/items', it), 'Guardado. Se ve en las pantallas en unos segundos.')) d.close(); saving = false;
   } }, h('div', { class: 'dh' }, h('button', { type: 'button', onclick: close }, 'Volver'), h('b', {}, KIND[T]), h('button', { class: 'p' }, 'Guardar')), h('div', { class: 'pv' }, h('div', { class: 'th' }, pv)), h('div', { class: 'db' }, body)));

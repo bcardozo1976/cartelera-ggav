@@ -99,6 +99,11 @@ const str = (v, n) => String(v == null ? '' : v).slice(0, n).trim();
 const hhmm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
 const ymd = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
 const mediaName = v => /^[a-f0-9]{16}\.(jpg|png|gif|webp|mp4|webm)$/.test(v) && fs.existsSync(path.join(MEDIA, v)) ? v : '';
+// [] = todas las pantallas; ['none'] = ninguna.
+function cleanScreens(v) {
+  const a = Array.isArray(v) ? v : [], ok = db.screens.map(s => s.id).filter(s => a.includes(s));
+  return ok.length ? ok : a.length ? ['none'] : [];
+}
 function cleanItem(b) {
   const type = ['image', 'video', 'promo', 'list', 'qr'].includes(b.type) ? b.type : null;
   if (!type) throw bad('Tipo de contenido desconocido.');
@@ -111,7 +116,7 @@ function cleanItem(b) {
     dur: Math.min(300, Math.max(3, parseInt(b.dur, 10) || 10)),
     days: [...new Set((Array.isArray(b.days) ? b.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7))],
     from: hhmm(b.from), to: hhmm(b.to), dateFrom: ymd(b.dateFrom), dateTo: ymd(b.dateTo),
-    screens: (Array.isArray(b.screens) ? b.screens : []).filter(s => db.screens.some(x => x.id === s))
+    screens: cleanScreens(b.screens)
   };
   if ((type === 'image' || type === 'video') && !it.media) throw bad('Falta subir el archivo.');
   if (!it.name) it.name = it.title || { image: 'Foto', video: 'Video', promo: 'Promo', list: 'Lista', qr: 'Código QR' }[type];
@@ -275,10 +280,21 @@ async function route(req, res) {
     }
     save(); return json(res, 200, state());
   }
+  if (p === '/api/assign' && M === 'POST') {
+    const b = await body(req), ids = Array.isArray(b.ids) ? b.ids : [], all = db.screens.map(s => s.id);
+    if (!all.includes(b.screen)) throw bad('Esa pantalla ya no existe.', 404);
+    db.items.forEach(i => {
+      const was = i.screens.length ? i.screens : all, on = was.includes(b.screen);
+      if (on === ids.includes(i.id)) return;
+      const next = all.filter(s => s === b.screen ? !on : was.includes(s));
+      i.screens = next.length === all.length ? [] : next.length ? next : ['none'];
+    });
+    save(); return json(res, 200, state());
+  }
   if ((m = /^\/api\/screens\/(\w+)$/.exec(p)) && M === 'DELETE') {
     db.screens = db.screens.filter(x => x.id !== m[1]); seen.delete(m[1]);
-    // Lo que era solo para esa pantalla queda en pausa, para que no aparezca en las demás.
-    db.items.forEach(i => { if (i.screens.includes(m[1])) { i.screens = i.screens.filter(s => s !== m[1]); if (!i.screens.length) i.active = false; } });
+    // Lo que era solo para esa pantalla queda sin pantalla, para que no aparezca en las demás.
+    db.items.forEach(i => { i.screens = cleanScreens(i.screens); });
     save(); return json(res, 200, state());
   }
   if (p === '/api/settings' && M === 'POST') {

@@ -44,7 +44,7 @@ fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
 .quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.quick button{border:0;background:#e4e0da;border-radius:8px;padding:10px 12px;min-height:42px}
 dialog{border:0;padding:0;margin:0 auto;width:100%;max-width:640px;height:100%;max-height:100%;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(15,13,12,.6)}
-dialog.sm{height:auto;margin:auto;border-radius:12px;width:calc(100% - 32px);max-width:440px;padding:20px}
+dialog.sm{height:fit-content;margin:auto;border-radius:12px;width:calc(100% - 32px);max-width:440px;padding:20px}
 .dh{position:sticky;top:0;z-index:3;background:var(--dark);color:var(--cream);display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 16px}
 .dh button{background:none;border:0;color:var(--cream);font-weight:700;min-height:44px;padding:0 12px}.dh .p{background:var(--cream);color:var(--dark);border-radius:8px;padding:0 18px}
 .pv{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:2;background:#000}.pv .th{max-width:460px;margin:0 auto;padding-top:min(56.25%,259px)}
@@ -58,12 +58,16 @@ dialog.sm{height:auto;margin:auto;border-radius:12px;width:calc(100% - 32px);max
 .empty{background:var(--card);border-radius:10px;padding:22px 18px}
 .steps{padding-left:20px;margin:8px 0 0}.steps li{margin-bottom:6px}code{font:700 15px ui-monospace,monospace;word-break:break-all}
 .code input{font:800 34px/1 Titulo,sans-serif;text-align:center;letter-spacing:.2em}
+.flt{margin:0 0 14px}
+#box .pl{list-style:none;margin:12px 0 0;padding:0;max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
+.pl label{display:grid;grid-template-columns:26px 88px minmax(0,1fr);gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.pl input{width:22px;height:22px;margin:0;accent-color:var(--ink)}.pl .th{border-radius:4px}.pl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <div id="login" hidden><h1>Cartelera del local</h1><form><label class="f"><span>Clave</span><input type="password" name="p" autocomplete="current-password" required></label><p class="err" role="alert" hidden></p><button class="btn p">Entrar</button></form></div>
 <div id="app" hidden>
 <header><div class="in"><h1>Cartelera del local</h1><nav><button data-t="c">Contenido</button><button data-t="p">Pantallas</button><button data-t="a">Ajustes</button></nav></div></header>
 <main class="in"><div id="warn"></div>
-<section id="t-c"><div class="top"><h2>Contenido</h2><button class="btn p" id="add">Agregar</button></div><ul id="items"></ul></section>
+<section id="t-c"><div class="top"><h2>Contenido</h2><button class="btn p" id="add">Agregar</button></div><div class="flt" id="flt" hidden></div><ul id="items"></ul></section>
 <section id="t-p" hidden></section><section id="t-a" hidden></section></main></div>
 <dialog id="kinds" class="sm" aria-label="Agregar contenido"></dialog><dialog id="ed" aria-label="Editar contenido"></dialog><dialog id="box" class="sm"></dialog>
 <div id="toast" popover="manual" role="status"></div>
