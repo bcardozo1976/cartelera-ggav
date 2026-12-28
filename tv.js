@@ -88,17 +88,8 @@
     if (r === 180) t = 'translate(' + W + 'px,' + H + 'px) rotate(180deg)';
     if (r === 270) t = 'translate(0,' + H + 'px) rotate(-90deg)';
     st.webkitTransform = t; st.transform = t;
-    var sw = side ? H : W, sh = side ? W : H, th = data && data.ticker ? Math.round(Math.min(sw, sh) * 0.085) : 0;
+    var sw = side ? H : W, sh = side ? W : H, th = window.renderTicker(data && data.ticker, tick, sw, sh);
     area.style.height = (sh - th) + 'px';
-    tick.style.display = th ? 'block' : 'none';
-    if (th) {
-      tick.style.height = tick.style.lineHeight = th + 'px'; tick.style.fontSize = th * 0.5 + 'px'; tick.innerHTML = '';
-      var sp = document.createElement('span'), one = data.ticker + ' \u00a0\u00a0\u2022\u00a0\u00a0 ', txt = one;
-      sp.appendChild(document.createTextNode(txt)); tick.appendChild(sp);
-      for (var i = 0; i < 60 && sp.offsetWidth < sw * 1.1; i++) { txt += one; sp.firstChild.nodeValue = txt; }
-      var d = sp.offsetWidth / (sw * 0.09) + 's'; sp.firstChild.nodeValue = txt + txt;
-      sp.style.webkitAnimationDuration = d; sp.style.animationDuration = d;
-    }
   }
   function kill(l) {
     if (!l) return; var v = l.getElementsByTagName('video')[0];
@@ -153,7 +144,7 @@
   function apply(d) {
     var j = JSON.stringify(d); if (j === raw) return; raw = j;
     var old = data; data = d; list = d.items; set(key, j);
-    if (!old || old.rot !== d.rot || old.ticker !== d.ticker) { layout(); if (old) { cur = null; pos = Math.max(-1, pos - 1); return next(); } }
+    if (!old || old.rot !== d.rot || !same(old.ticker, d.ticker)) { layout(); if (old) { cur = null; pos = Math.max(-1, pos - 1); return next(); } }
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       var keep = []; for (var k = 0; k < list.length; k++) if (list[k].media) keep.push('/media/' + list[k].media);
       if (d.logo) keep.push('/media/' + d.logo); navigator.serviceWorker.controller.postMessage({ keep: keep });

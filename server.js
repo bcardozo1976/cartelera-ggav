@@ -105,6 +105,14 @@ function cleanScreens(v) {
   const a = Array.isArray(v) ? v : [], ok = db.screens.map(s => s.id).filter(s => a.includes(s));
   return ok.length ? ok : a.length ? ['none'] : [];
 }
+// Texto que corre: general (en Ajustes) o propio de cada pantalla.
+const COLORS = ['crema', 'rojo', 'amarillo', 'negro'];
+const cleanTick = t => ({ text: String(t && t.text || '').slice(0, 600).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join('\n'), color: COLORS.includes(t && t.color) ? t.color : 'crema', hi: !!(t && t.hi) });
+const generalTick = () => cleanTick({ text: db.settings.ticker, color: db.settings.tickColor, hi: db.settings.tickHi });
+function screenTick(s) {
+  const mode = s.tick && s.tick.mode, t = mode === 'none' ? null : mode === 'own' ? cleanTick(s.tick) : generalTick();
+  return t && t.text ? t : null;
+}
 function cleanItem(b) {
   const type = ['image', 'video', 'promo', 'list', 'qr'].includes(b.type) ? b.type : null;
   if (!type) throw bad('Tipo de contenido desconocido.');
@@ -230,7 +238,7 @@ async function route(req, res) {
     }
     const t = now();
     return json(res, 200, {
-      build: BUILD, name: db.settings.name, logo: db.settings.logo, ticker: db.settings.ticker, rot: s.rot,
+      build: BUILD, name: db.settings.name, logo: db.settings.logo, ticker: screenTick(s), rot: s.rot,
       items: db.items.filter(i => isLive(i, t) && (!i.screens.length || i.screens.includes(s.id)))
         .map(({ active, days, from, to, dateFrom, dateTo, screens, name, ...i }) => i)
     });
@@ -273,6 +281,7 @@ async function route(req, res) {
     if (b.id) {
       const s = db.screens.find(x => x.id === b.id); if (!s) throw bad('Esa pantalla ya no existe.', 404);
       s.name = name; s.rot = rot;
+      if (b.tick) s.tick = { mode: ['own', 'none'].includes(b.tick.mode) ? b.tick.mode : 'general', ...cleanTick(b.tick) };
     } else {
       const pr = [...pairs.values()].find(x => x.code === str(b.code, 4) && !x.slug);
       if (!pr) throw bad('No encontramos ese código. Fijate el que muestra la pantalla ahora.', 404);
@@ -300,7 +309,8 @@ async function route(req, res) {
   }
   if (p === '/api/settings' && M === 'POST') {
     const b = await body(req), prev = db.settings.logo;
-    db.settings = { name: str(b.name, 80), logo: mediaName(b.logo), ticker: str(b.ticker, 400) };
+    db.settings = { name: str(b.name, 80), logo: mediaName(b.logo), ticker: '' };
+    const g = cleanTick(b.tick); Object.assign(db.settings, { ticker: g.text, tickColor: g.color, tickHi: g.hi });
     save(); if (prev !== db.settings.logo) dropMedia(prev); return json(res, 200, state());
   }
   throw bad('No existe.', 404);

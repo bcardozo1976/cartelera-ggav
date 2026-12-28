@@ -58,4 +58,17 @@
     }
     return out;
   };
+  // Dibuja el texto que corre en box, para una pantalla de sw x sh. Devuelve el alto.
+  w.renderTicker = function (t, box, sw, sh) {
+    box.innerHTML = ''; if (typeof t === 'string') t = { text: t };
+    if (!t || !t.text) { box.style.display = 'none'; return 0; }
+    var th = Math.round(Math.min(sw, sh) * (t.hi ? 0.12 : 0.085));
+    box.className = 'tk ' + (t.color || 'crema') + (t.hi ? ' hi' : ''); box.style.display = 'block';
+    box.style.height = box.style.lineHeight = th + 'px'; box.style.fontSize = th * (t.hi ? 0.58 : 0.5) + 'px';
+    var sp = el('', '', 'span'), sep = ' \u00a0\u00a0\u2022\u00a0\u00a0 ', one = t.text.split('\n').join(sep) + sep, txt = one;
+    add(box, el('', null, 'i'), sp); sp.appendChild(document.createTextNode(txt)); var n = sp.lastChild;
+    for (var i = 0; i < 60 && sp.offsetWidth < sw * 1.1; i++) { txt += one; n.nodeValue = txt; }
+    var d = sp.offsetWidth / (sw * 0.09) + 's'; n.nodeValue = txt + txt;
+    sp.style.webkitAnimationDuration = d; sp.style.animationDuration = d; return th;
+  };
 })(window);

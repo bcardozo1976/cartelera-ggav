@@ -78,9 +78,10 @@ function drawScreens() {
         [[0, 'Horizontal'], [90, 'Vertical'], [270, 'Vertical, para el otro lado'], [180, 'Dada vuelta']].map(([v, t]) => h('option', { value: v, selected: v === s.rot }, t)));
       rot.value = s.rot;
       return h('div', { class: 'scr' }, h('div', { class: 'top' }, h('b', {}, s.name), h('small', { class: 'soft' }, h('i', { class: 'dot' + (s.online ? ' on' : '') }), s.online ? 'Conectada' : ago(s.seenAt))),
+        h('p', { class: 'soft', style: 'margin:0 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, 'Texto: ' + tickOf(s)),
         s.online && now ? h('p', { class: 'soft', style: 'margin:0 0 10px' }, 'Mostrando: ' + now.name) : null,
         h('div', { style: 'margin:0 0 12px' }, h('button', { class: 'btn p', onclick: () => choose(s) }, 'Elegir contenido'), h('small', { class: 'soft', style: 'margin-left:10px' }, `${S.items.filter(i => on(i, s.id)).length} de ${S.items.length}`)), rot,
-        h('div', { class: 'row' }, h('a', { class: 'btn', style: 'text-decoration:none;color:inherit', href: `/p/${s.slug}?preview=1`, target: '_blank', rel: 'noopener' }, 'Ver'),
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => tickScreen(s) }, 'Texto que corre'), h('a', { class: 'btn', style: 'text-decoration:none;color:inherit', href: `/p/${s.slug}?preview=1`, target: '_blank', rel: 'noopener' }, 'Ver'),
           h('button', { class: 'btn', onclick: () => ask('Nombre de la pantalla', 'Guardar', s.name, name => act(api('POST', '/api/screens', { ...s, name }), 'Nombre guardado')) }, 'Renombrar'),
           h('button', { class: 'btn d', onclick: () => sure(`¿Quitar "${s.name}"?`, 'Ese equipo va a volver a mostrar un número para vincularlo. El contenido no se borra.', 'Quitar', () => act(api('DELETE', '/api/screens/' + s.id), 'Pantalla quitada')) }, 'Quitar')));
     }));
@@ -107,16 +108,41 @@ function askWhere(n) {
     d.addEventListener('close', () => ok(r), { once: true });
   });
 }
+/* ---------- texto que corre ---------- */
+const TC = [['crema', 'Crema', '#f3efe6'], ['rojo', 'Rojo', '#b71c2b'], ['amarillo', 'Amarillo', '#f4b321'], ['negro', 'Negro', '#0f0d0c']];
+function tickOf(s) {
+  const m = s.tick && s.tick.mode, one = x => x.split('\n').join(' • ');
+  return m === 'none' ? 'sin texto' : m === 'own' ? one(s.tick.text) : S.settings.ticker ? 'el general' : 'sin texto';
+}
+// Campos del texto, con muestra en vivo. value se va actualizando.
+let tn = 0;
+function tickForm(v) {
+  const o = { text: v.text || '', color: v.color || 'crema', hi: !!v.hi }, n = ++tn, bar = h('div', { class: 'tk' }), pv = h('div', { class: 'tkp', 'aria-hidden': 'true' }, bar);
+  const paint = () => { const W = pv.clientWidth || 300, t = renderTicker({ ...o, text: o.text.trim() || 'Escribí tu promo' }, bar, W * 1.7, W); pv.style.height = t + 'px'; };
+  const ta = h('textarea', { maxlength: 600, rows: 3, 'aria-label': 'Texto que corre', placeholder: 'Ej.: Hoy 18 tequeños $ 25.500', oninput: () => { o.text = ta.value; paint(); } }); ta.value = o.text;
+  const el = h('div', {}, ta, h('small', { class: 'soft', style: 'display:block;margin:4px 0 14px' }, 'Para pasar varias promos, escribí una por renglón.'), pv,
+    h('div', { class: 'chips sw', role: 'group', 'aria-label': 'Color', style: 'margin-bottom:12px' }, TC.map(([k, t, c]) => h('label', {}, h('input', { type: 'radio', name: 'tc' + n, checked: o.color === k, onchange: () => { o.color = k; paint(); } }), h('span', { style: '--c:' + c }, t)))),
+    h('div', { class: 'chips', role: 'group', 'aria-label': 'Cómo se ve' }, [[false, 'Normal'], [true, 'Resaltado']].map(([k, t]) => h('label', {}, h('input', { type: 'radio', name: 'th' + n, checked: o.hi === k, onchange: () => { o.hi = k; paint(); } }), h('span', {}, t)))));
+  requestAnimationFrame(paint); return { el, value: o, paint };
+}
+function tickScreen(s) {
+  const g = S.settings, own = s.tick && s.tick.text ? s.tick : { text: '', color: g.tickColor, hi: g.tickHi }, tk = tickForm(own); let mode = s.tick && s.tick.mode || 'general';
+  const info = h('p', { class: 'soft', style: 'margin:0' }), see = () => { tk.el.hidden = mode !== 'own'; info.hidden = mode === 'own'; info.textContent = mode === 'none' ? 'Esta pantalla no muestra texto abajo.' : g.ticker ? 'Muestra: ' + g.ticker.split('\n').join(' • ') : 'El general está vacío. Se escribe en Ajustes.'; if (mode === 'own') tk.paint(); };
+  const d = box(h('h2', { style: 'margin-bottom:12px' }, 'Texto de ' + s.name),
+    h('div', { class: 'chips', style: 'margin-bottom:14px' }, [['own', 'Uno propio'], ['general', 'El general'], ['none', 'Ninguno']].map(([k, t]) => h('label', {}, h('input', { type: 'radio', name: 'tm', checked: mode === k, onchange: () => { mode = k; see(); } }), h('span', {}, t)))), info, tk.el,
+    h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:18px' }, h('button', { class: 'btn', onclick: () => d.close() }, 'Cancelar'), h('button', { class: 'btn p', onclick: async () => { if (mode === 'own' && !tk.value.text.trim()) return toast('Escribí el texto, o elegí Ninguno'); if (await act(api('POST', '/api/screens', { id: s.id, name: s.name, rot: s.rot, tick: { mode, ...tk.value } }), 'Guardado. Se ve en unos segundos.')) d.close(); } }, 'Guardar')));
+  see();
+}
 let logoTmp;
 function drawSettings() {
   const st = S.settings; if (logoTmp === undefined) logoTmp = st.logo;
-  const name = h('input', { type: 'text', value: st.name, maxlength: 80 }), tick = h('textarea', { maxlength: 400, placeholder: 'Ej.: Hoy 2x1 en tequeños · Pedidos al 299 508-6026' }); tick.value = st.ticker;
+  const name = h('input', { type: 'text', value: st.name, maxlength: 80 }), tk = tickForm({ text: st.ticker, color: st.tickColor, hi: st.tickHi });
   const logo = h('div', {}); const pl = () => logo.replaceChildren(logoTmp ? h('img', { src: '/media/' + logoTmp, alt: 'Logo', style: 'max-width:220px;max-height:110px;background:#0f0d0c;padding:12px;border-radius:8px;display:block;margin-bottom:10px' }) : '',
     h('button', { class: 'btn', type: 'button', onclick: async () => { const f = (await pick('image/*'))[0]; if (!f) return; const m = await send(f); if (m) { logoTmp = m; pl(); } } }, logoTmp ? 'Cambiar logo' : 'Subir logo'),
     logoTmp ? h('button', { class: 'btn', type: 'button', style: 'margin-left:8px', onclick: () => { logoTmp = ''; pl(); } }, 'Sacar') : ''); pl();
   $('#t-a').replaceChildren(h('div', { class: 'top' }, h('h2', {}, 'Ajustes')),
-    h('form', { onsubmit: async e => { e.preventDefault(); const l = logoTmp; logoTmp = undefined; if (!await act(api('POST', '/api/settings', { name: name.value, ticker: tick.value, logo: l }), 'Ajustes guardados')) logoTmp = l; } },
-      h('label', { class: 'f' }, h('span', {}, 'Texto que corre abajo'), tick, h('small', { class: 'soft' }, 'Aparece en todas las pantallas. Dejalo vacío para sacarlo.')),
+    h('form', { onsubmit: async e => { e.preventDefault(); const l = logoTmp; logoTmp = undefined; if (!await act(api('POST', '/api/settings', { name: name.value, tick: tk.value, logo: l }), 'Ajustes guardados')) logoTmp = l; } },
+      h('fieldset', {}, h('legend', {}, 'Texto que corre abajo'), h('p', { class: 'soft', style: 'margin:0 0 10px' }, 'Es el general: sale en las pantallas que no tienen uno propio. El propio se pone desde Pantallas.'), tk.el),
       h('label', { class: 'f' }, h('span', {}, 'Nombre del local'), name),
       h('div', { class: 'f' }, h('span', {}, 'Logo'), logo, h('small', { class: 'soft' }, 'Se muestra cuando no hay contenido para ese horario.')),
       h('button', { class: 'btn p' }, 'Guardar ajustes')),
