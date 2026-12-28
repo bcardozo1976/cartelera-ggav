@@ -1,0 +1,3 @@
+qrcode.js: qrcode-generator, Kazuhiko Arase, licencia MIT.
+titulo.woff: Bricolage Grotesque, SIL Open Font License 1.1.
+texto.woff y texto-b.woff: Figtree, SIL Open Font License 1.1.

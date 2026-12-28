@@ -1,0 +1,9 @@
+{
+  "name": "cartelera-ggav",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cartelería digital propia para TV y tablets",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
