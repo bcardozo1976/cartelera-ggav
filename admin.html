@@ -60,7 +60,12 @@ dialog.sm{height:fit-content;margin:auto;border-radius:12px;width:calc(100% - 32
 .code input{font:800 34px/1 Titulo,sans-serif;text-align:center;letter-spacing:.2em}
 .flt{margin:0 0 14px}
 #box .pl{list-style:none;margin:12px 0 0;padding:0;max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
-.pl label{display:grid;grid-template-columns:26px 88px minmax(0,1fr);gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.pl li{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;border-bottom:1px solid var(--line);background:var(--bg)}
+.pl label{display:grid;grid-template-columns:26px 76px minmax(0,1fr);gap:11px;align-items:center;padding:9px 2px;cursor:pointer}
+.pl .no{grid-template-columns:minmax(0,1fr)}.pl .hd{display:block;font-weight:700;padding:14px 2px 8px}
+.pl .gr{border:0;background:none;width:46px;height:56px;padding:0;cursor:grab;touch-action:none;color:var(--soft)}.pl .gr svg{width:22px;height:22px;vertical-align:middle}
+.pl .drag{background:#fff;box-shadow:0 3px 12px rgba(30,20,10,.28);position:relative;z-index:1}.pl .drag .gr{cursor:grabbing}
+#box.wide{max-width:560px}#box.wide .pl{max-height:58vh;user-select:none;-webkit-user-select:none}
 .pl input{width:22px;height:22px;margin:0;accent-color:var(--ink)}.pl .th{border-radius:4px}.pl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tkp{position:relative;overflow:hidden;border-radius:8px;background:#0f0d0c;margin:0 0 14px}.sw span{display:flex;align-items:center;gap:8px}.sw span::before{content:'';width:16px;height:16px;border-radius:4px;border:1px solid #8a8178;background:var(--c)}
 </style></head><body>

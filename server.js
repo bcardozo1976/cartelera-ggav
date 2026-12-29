@@ -113,6 +113,12 @@ function screenTick(s) {
   const mode = s.tick && s.tick.mode, t = mode === 'none' ? null : mode === 'own' ? cleanTick(s.tick) : generalTick();
   return t && t.text ? t : null;
 }
+// Cada pantalla puede tener su orden. Lo que se agregó después de ordenar va al final.
+function inOrder(s, items) {
+  if (!s.order) return items;
+  const pos = i => { const n = s.order.indexOf(i.id); return n < 0 ? 1e9 : n; };
+  return items.slice().sort((a, b) => pos(a) - pos(b));
+}
 function cleanItem(b) {
   const type = ['image', 'video', 'promo', 'list', 'qr'].includes(b.type) ? b.type : null;
   if (!type) throw bad('Tipo de contenido desconocido.');
@@ -239,7 +245,7 @@ async function route(req, res) {
     const t = now();
     return json(res, 200, {
       build: BUILD, name: db.settings.name, logo: db.settings.logo, ticker: screenTick(s), rot: s.rot,
-      items: db.items.filter(i => isLive(i, t) && (!i.screens.length || i.screens.includes(s.id)))
+      items: inOrder(s, db.items.filter(i => isLive(i, t) && (!i.screens.length || i.screens.includes(s.id))))
         .map(({ active, days, from, to, dateFrom, dateTo, screens, name, ...i }) => i)
     });
   }
@@ -299,6 +305,7 @@ async function route(req, res) {
       const next = all.filter(s => s === b.screen ? !on : was.includes(s));
       i.screens = next.length === all.length ? [] : next.length ? next : ['none'];
     });
+    db.screens.find(s => s.id === b.screen).order = [...new Set(ids)].filter(x => db.items.some(i => i.id === x));
     save(); return json(res, 200, state());
   }
   if ((m = /^\/api\/screens\/(\w+)$/.exec(p)) && M === 'DELETE') {
